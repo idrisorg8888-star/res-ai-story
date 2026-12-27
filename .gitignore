@@ -38,3 +38,4 @@ models/
 *.ipa
 *.apk
 *.aab
+node_modules

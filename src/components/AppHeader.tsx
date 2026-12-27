@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Captions, EyeOff, FileText, Settings, Trash2 } from 'lucide-react-native';
+import { Captions, EyeOff, FileText, Settings, Sliders, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from './ThemeContext';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { sharedStyles as styles } from './theme';
@@ -14,6 +14,8 @@ interface AppHeaderProps {
   onClearBlurs?: () => void;
   showSubtitles?: boolean;
   onToggleSubtitles?: () => void;
+  hasVideoEdits?: boolean;
+  onOpenEditVideo?: () => void;
   showSettings?: boolean;
   onToggleSettings?: () => void;
 }
@@ -27,6 +29,8 @@ export function AppHeader({
   onClearBlurs,
   showSubtitles = true,
   onToggleSubtitles,
+  hasVideoEdits = false,
+  onOpenEditVideo,
   showSettings = false,
   onToggleSettings,
 }: AppHeaderProps) {
@@ -165,6 +169,29 @@ export function AppHeader({
                 ]}
               >
                 {showSubtitles ? 'Sub: បើក' : 'Sub: បិទ'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {onOpenEditVideo && (
+            <TouchableOpacity
+              style={[
+                localStyles.srtBtn,
+                {
+                  backgroundColor: hasVideoEdits ? 'rgba(37, 99, 235, 0.8)' : palette.surface,
+                  borderColor: hasVideoEdits ? '#38BDF8' : palette.border,
+                },
+              ]}
+              onPress={onOpenEditVideo}
+            >
+              <Sliders color={hasVideoEdits ? '#FFFFFF' : '#38BDF8'} size={13} />
+              <Text
+                style={[
+                  localStyles.srtBtnText,
+                  { color: hasVideoEdits ? '#FFFFFF' : palette.text },
+                ]}
+              >
+                Edit Video
               </Text>
             </TouchableOpacity>
           )}

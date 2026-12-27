@@ -9,6 +9,7 @@ export * from './ScriptAudioCard';
 export * from './CharacterMappingCard';
 export * from './SrtInspectorView';
 export * from './FloatingSettingsModal';
+export * from './VideoEditModal';
 export * from './RenderControlsCard';
 export * from './VideoQueueCard';
 export * from './theme';

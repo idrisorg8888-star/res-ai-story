@@ -17,6 +17,7 @@ interface FloatingSettingsModalProps {
   keepBgm: boolean;
   removeVocals?: boolean;
   bgmVolume: number;
+  blurStrength?: number;
   enableVoiceContext?: boolean;
   enableLipSync?: boolean;
   preserveAudio?: boolean;
@@ -25,18 +26,21 @@ interface FloatingSettingsModalProps {
   onToggleKeepBgm: (val: boolean) => void;
   onToggleRemoveVocals?: (val: boolean) => void;
   onChangeBgmVolume: (nextVol: number) => void;
+  onChangeBlurStrength?: (nextBlur: number) => void;
   onToggleVoiceContext?: (val: boolean) => void;
   onToggleLipSync?: (val: boolean) => void;
   onTogglePreserveAudio?: (val: boolean) => void;
 }
 
 const BGM_PRESETS = [0.15, 0.3, 0.5, 0.8] as const;
+const BLUR_PRESETS = [6, 14, 22, 30] as const;
 
 export function FloatingSettingsModal({
   visible,
   keepBgm,
   removeVocals = true,
   bgmVolume,
+  blurStrength = 14,
   enableVoiceContext = true,
   enableLipSync = true,
   preserveAudio = true,
@@ -45,6 +49,7 @@ export function FloatingSettingsModal({
   onToggleKeepBgm,
   onToggleRemoveVocals,
   onChangeBgmVolume,
+  onChangeBlurStrength,
   onToggleVoiceContext,
   onToggleLipSync,
   onTogglePreserveAudio,
@@ -222,6 +227,54 @@ export function FloatingSettingsModal({
                         ]}
                       >
                         {Math.round(preset * 100)}%
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {onChangeBlurStrength && (
+            <View style={{ gap: 6 }}>
+              <View style={styles.volRow}>
+                <Text style={[styles.label, { color: palette.text }]}>
+                  កម្រិតភាពព្រិល Add Blur៖ {blurStrength}
+                </Text>
+                <View style={styles.volBtns}>
+                  <TouchableOpacity
+                    style={[styles.smallBtn, { backgroundColor: palette.secondaryBtn }]}
+                    onPress={() => onChangeBlurStrength(Math.max(2, blurStrength - 2))}
+                  >
+                    <Text style={[styles.btnText, { color: secText }]}>-</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.smallBtn, { backgroundColor: palette.secondaryBtn }]}
+                    onPress={() => onChangeBlurStrength(Math.min(35, blurStrength + 2))}
+                  >
+                    <Text style={[styles.btnText, { color: secText }]}>+</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              <View style={[localStyles.presetRow, { backgroundColor: palette.surfaceAlt }]}>
+                {BLUR_PRESETS.map((preset) => {
+                  const active = Math.abs(blurStrength - preset) <= 2;
+                  return (
+                    <TouchableOpacity
+                      key={preset}
+                      style={[
+                        localStyles.presetPill,
+                        active && { backgroundColor: palette.accent },
+                      ]}
+                      onPress={() => onChangeBlurStrength(preset)}
+                    >
+                      <Text
+                        style={[
+                          localStyles.presetText,
+                          { color: active ? '#FFFFFF' : palette.textMuted },
+                        ]}
+                      >
+                        {preset}
                       </Text>
                     </TouchableOpacity>
                   );

@@ -7,6 +7,7 @@ import {
   RenderControlsCard,
   ScriptAudioCard,
   SrtInspectorView,
+  VideoEditModal,
   VideoPreviewCard,
   VideoQueueCard,
   sharedStyles,
@@ -21,6 +22,7 @@ export default function DubbingScreen() {
   const isSplitGrid = width >= 720;
   const [showSrtInspector, setShowSrtInspector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showEditVideo, setShowEditVideo] = useState(false);
   const [isDraggingBlur, setIsDraggingBlur] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const lastAutoCueRef = useRef<number | null>(null);
@@ -154,6 +156,10 @@ export default function DubbingScreen() {
           onClearBlurs={wf.handleClearBlurs}
           showSubtitles={wf.showSubtitles}
           onToggleSubtitles={() => wf.setShowSubtitles((prev) => !prev)}
+          hasVideoEdits={
+            wf.flipHorizontal || wf.videoFilter !== 'none' || Boolean(wf.logoOverlay?.imagePath || wf.logoOverlay?.sponsorText)
+          }
+          onOpenEditVideo={() => setShowEditVideo(true)}
           showSettings={showSettings}
           onToggleSettings={() => setShowSettings((prev) => !prev)}
         />
@@ -191,6 +197,10 @@ export default function DubbingScreen() {
               activeSubtitleSpeaker={wf.activeCue?.speaker ?? null}
               showSubtitles={wf.showSubtitles}
               blurRegions={wf.blurRegions}
+              blurStrength={wf.blurStrength}
+              flipHorizontal={wf.flipHorizontal}
+              videoFilter={wf.videoFilter}
+              logoOverlay={wf.logoOverlay}
               onUpdateBlurRegion={wf.handleUpdateBlur}
               onRemoveBlurRegion={wf.handleRemoveBlur}
               onBlurDragActiveChange={setIsDraggingBlur}
@@ -258,6 +268,7 @@ export default function DubbingScreen() {
         keepBgm={wf.keepBgm}
         removeVocals={wf.removeVocals}
         bgmVolume={wf.bgmVolume}
+        blurStrength={wf.blurStrength}
         enableVoiceContext={wf.enableVoiceContext}
         enableLipSync={wf.enableLipSync}
         preserveAudio={wf.preserveAudio}
@@ -266,9 +277,23 @@ export default function DubbingScreen() {
         onToggleKeepBgm={wf.setKeepBgm}
         onToggleRemoveVocals={wf.setRemoveVocals}
         onChangeBgmVolume={wf.setBgmVolume}
+        onChangeBlurStrength={wf.setBlurStrength}
         onToggleVoiceContext={wf.setEnableVoiceContext}
         onToggleLipSync={wf.setEnableLipSync}
         onTogglePreserveAudio={wf.setPreserveAudio}
+      />
+
+      <VideoEditModal
+        visible={showEditVideo}
+        flipHorizontal={wf.flipHorizontal}
+        videoFilter={wf.videoFilter}
+        logoOverlay={wf.logoOverlay}
+        onClose={() => setShowEditVideo(false)}
+        onToggleFlip={wf.setFlipHorizontal}
+        onChangeFilter={wf.setVideoFilter}
+        onPickLogoImage={() => void wf.handlePickLogoImage()}
+        onUpdateLogo={wf.handleUpdateLogoOverlay}
+        onClearLogo={wf.handleClearLogo}
       />
       </SafeAreaView>
     </ImageBackground>

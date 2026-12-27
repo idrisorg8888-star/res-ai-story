@@ -11,6 +11,14 @@ export interface BlurRegionSpec {
     wPct: number;
     hPct: number;
 }
+export type VideoFilterPreset = 'none' | 'vivid' | 'warm' | 'cool' | 'bw' | 'cinema';
+export interface VideoOverlaySpec {
+    imagePath?: string;
+    sponsorText?: string;
+    xPct: number;
+    yPct: number;
+    scalePct?: number;
+}
 export declare function buildExtractWavArgs(videoPath: string, outWavPath: string, sampleRate?: 48000): string[];
 export declare function buildCueToWavArgs(params: {
     inputAudioPath: string;
@@ -36,6 +44,10 @@ export declare function buildMasterDubMuxArgs(params: {
     hasOriginalAudio: boolean;
     lipSyncPlans?: LipSyncAlignedCuePlan[];
     blurRegions?: BlurRegionSpec[];
+    blurStrength?: number;
+    flipHorizontal?: boolean;
+    videoFilter?: VideoFilterPreset;
+    logoOverlay?: VideoOverlaySpec;
     videoWidth?: number;
     videoHeight?: number;
     videoCodecArgs?: string[];

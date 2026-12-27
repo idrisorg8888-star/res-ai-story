@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   Animated,
+  Image,
   type LayoutChangeEvent,
   PanResponder,
   Platform,
@@ -10,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Download, Film, PackageCheck, Share2, Upload, X } from 'lucide-react-native';
+import type { VideoFilterPreset, VideoOverlaySpec } from '@resaistory/core';
 import { NeonGlassButton } from './NeonGlassButton';
 import { RgbGlowCard, useAppTheme } from './ThemeContext';
 import { sharedStyles as styles } from './theme';
@@ -33,6 +35,10 @@ interface VideoPreviewCardProps {
   activeSubtitleSpeaker?: string | null;
   showSubtitles?: boolean;
   blurRegions?: PreviewBlurRegion[];
+  blurStrength?: number;
+  flipHorizontal?: boolean;
+  videoFilter?: VideoFilterPreset;
+  logoOverlay?: VideoOverlaySpec | null;
   onUpdateBlurRegion?: (id: string, patch: Partial<Omit<PreviewBlurRegion, 'id'>>) => void;
   onRemoveBlurRegion?: (id: string) => void;
   onBlurDragActiveChange?: (active: boolean) => void;
@@ -49,6 +55,7 @@ interface VideoPreviewCardProps {
 function DraggableBlurBox({
   region,
   index,
+  blurStrength = 14,
   containerSize,
   onUpdate,
   onRemove,
@@ -56,6 +63,7 @@ function DraggableBlurBox({
 }: {
   region: PreviewBlurRegion;
   index: number;
+  blurStrength?: number;
   containerSize: { width: number; height: number };
   onUpdate?: (id: string, patch: Partial<Omit<PreviewBlurRegion, 'id'>>) => void;
   onRemove?: (id: string) => void;
@@ -109,6 +117,8 @@ function DraggableBlurBox({
     })
   ).current;
 
+  const boxAlpha = Math.min(0.85, 0.35 + (blurStrength / 35) * 0.5).toFixed(2);
+
   return (
     <View
       {...moveResponder.panHandlers}
@@ -119,10 +129,13 @@ function DraggableBlurBox({
           top: `${region.yPct * 100}%`,
           width: `${region.wPct * 100}%`,
           height: `${region.hPct * 100}%`,
+          backgroundColor: `rgba(15, 23, 42, ${boxAlpha})`,
         },
       ]}
     >
-      <Text style={localStyles.blurLabel}>Blur #{index + 1}</Text>
+      <Text style={localStyles.blurLabel}>
+        Blur #{index + 1} ({blurStrength})
+      </Text>
       {onRemove && (
         <TouchableOpacity
           style={localStyles.blurDeleteBtn}
@@ -150,6 +163,10 @@ export function VideoPreviewCard({
   activeSubtitleSpeaker,
   showSubtitles = true,
   blurRegions = [],
+  blurStrength = 14,
+  flipHorizontal = false,
+  videoFilter = 'none',
+  logoOverlay = null,
   onUpdateBlurRegion,
   onRemoveBlurRegion,
   onBlurDragActiveChange,
@@ -224,12 +241,59 @@ export function VideoPreviewCard({
               isRgbActive && { borderWidth: 1.5, borderColor: rgbColorAnim },
             ]}
           >
-            {renderVideoPlayer()}
+            <View
+              style={[
+                { width: '100%', height: '100%' },
+                flipHorizontal && { transform: [{ scaleX: -1 }] },
+              ]}
+            >
+              {renderVideoPlayer()}
+            </View>
+            {videoFilter !== 'none' && (
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  videoFilter === 'vivid' && { backgroundColor: 'rgba(56, 189, 248, 0.06)' },
+                  videoFilter === 'warm' && { backgroundColor: 'rgba(245, 158, 11, 0.12)' },
+                  videoFilter === 'cool' && { backgroundColor: 'rgba(59, 130, 246, 0.14)' },
+                  videoFilter === 'bw' && { backgroundColor: 'rgba(148, 163, 184, 0.25)' },
+                  videoFilter === 'cinema' && { backgroundColor: 'rgba(15, 23, 42, 0.18)' },
+                ]}
+              />
+            )}
+            {(logoOverlay?.imagePath || logoOverlay?.sponsorText) && (
+              <View
+                pointerEvents="none"
+                style={[
+                  localStyles.logoOverlayWrap,
+                  {
+                    left: `${(logoOverlay?.xPct ?? 0.04) * 100}%`,
+                    top: `${(logoOverlay?.yPct ?? 0.04) * 100}%`,
+                    width: `${(logoOverlay?.scalePct ?? 0.24) * 100}%`,
+                  },
+                ]}
+              >
+                {!!logoOverlay?.imagePath && (
+                  <Image
+                    source={{ uri: logoOverlay.imagePath }}
+                    style={localStyles.logoOverlayImg}
+                    resizeMode="contain"
+                  />
+                )}
+                {!!logoOverlay?.sponsorText && (
+                  <Text style={localStyles.sponsorText} numberOfLines={1}>
+                    {logoOverlay.sponsorText}
+                  </Text>
+                )}
+              </View>
+            )}
             {blurRegions.map((region, idx) => (
               <DraggableBlurBox
                 key={region.id}
                 region={region}
                 index={idx}
+                blurStrength={blurStrength}
                 containerSize={playerBoxSize}
                 onUpdate={onUpdateBlurRegion}
                 onRemove={onRemoveBlurRegion}
@@ -525,5 +589,26 @@ const localStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '800',
+  },
+  logoOverlayWrap: {
+    position: 'absolute',
+    zIndex: 18,
+    alignItems: 'center',
+    gap: 2,
+  },
+  logoOverlayImg: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 6,
+  },
+  sponsorText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    backgroundColor: 'rgba(2, 6, 23, 0.7)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
   },
 });

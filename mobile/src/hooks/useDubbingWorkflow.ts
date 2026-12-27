@@ -4,11 +4,13 @@ import * as Clipboard from 'expo-clipboard';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import * as MediaLibrary from 'expo-media-library';
+import * as MediaLibrary from 'expo-media-library/legacy';
 import * as Sharing from 'expo-sharing';
 import {
   type AlignedDialogueRow,
   type DubbingPromptMode,
+  type VideoFilterPreset,
+  type VideoOverlaySpec,
   VOICE_FEMALE,
   VOICE_MALE,
   alignTranscriptAndTranslation,
@@ -85,6 +87,10 @@ export function useDubbingWorkflow() {
   const [blurRegions, setBlurRegions] = useState<
     Array<{ id: string; xPct: number; yPct: number; wPct: number; hPct: number }>
   >([]);
+  const [blurStrength, setBlurStrength] = useState(14);
+  const [flipHorizontal, setFlipHorizontal] = useState(false);
+  const [videoFilter, setVideoFilter] = useState<VideoFilterPreset>('none');
+  const [logoOverlay, setLogoOverlay] = useState<VideoOverlaySpec | null>(null);
   const [enableVoiceContext, setEnableVoiceContext] = useState(true);
   const [enableLipSync, setEnableLipSync] = useState(true);
   const [preserveAudio, setPreserveAudio] = useState(true);
@@ -654,6 +660,48 @@ export function useDubbingWorkflow() {
     setBlurRegions([]);
   };
 
+  const handlePickLogoImage = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('ត្រូវការសិទ្ធិ', 'សូមអនុញ្ញាតឱ្យចូលប្រើ Photos ដើម្បីជ្រើសរូប Logo / Sponsor។');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        quality: 1,
+      });
+      if (!res.canceled && res.assets.length > 0) {
+        const uri = res.assets[0].uri;
+        setLogoOverlay((prev) => ({
+          imagePath: uri,
+          sponsorText: prev?.sponsorText ?? '',
+          xPct: prev?.xPct ?? 0.05,
+          yPct: prev?.yPct ?? 0.05,
+          scalePct: prev?.scalePct ?? 0.24,
+        }));
+      }
+    } catch (err) {
+      Alert.alert('ជ្រើសរូប Logo បរាជ័យ', err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleUpdateLogoOverlay = (patch: Partial<VideoOverlaySpec>) => {
+    setLogoOverlay((prev) => ({
+      imagePath: prev?.imagePath,
+      sponsorText: prev?.sponsorText ?? '',
+      xPct: prev?.xPct ?? 0.05,
+      yPct: prev?.yPct ?? 0.05,
+      scalePct: prev?.scalePct ?? 0.24,
+      ...patch,
+    }));
+  };
+
+  const handleClearLogo = () => {
+    setLogoOverlay(null);
+  };
+
   return {
         ...prev,
         [speaker]: { ...current, ...patch },
@@ -751,6 +799,10 @@ export function useDubbingWorkflow() {
         enableLipSync,
         preserveAudio,
         blurRegions,
+        blurStrength,
+        flipHorizontal,
+        videoFilter,
+        logoOverlay,
         onProgress: (percent, stage) => {
           updateItem(targetId, { progress: percent, stageText: stage });
         },
@@ -904,6 +956,48 @@ export function useDubbingWorkflow() {
     setBlurRegions([]);
   };
 
+  const handlePickLogoImage = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('ត្រូវការសិទ្ធិ', 'សូមអនុញ្ញាតឱ្យចូលប្រើ Photos ដើម្បីជ្រើសរូប Logo / Sponsor។');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        quality: 1,
+      });
+      if (!res.canceled && res.assets.length > 0) {
+        const uri = res.assets[0].uri;
+        setLogoOverlay((prev) => ({
+          imagePath: uri,
+          sponsorText: prev?.sponsorText ?? '',
+          xPct: prev?.xPct ?? 0.05,
+          yPct: prev?.yPct ?? 0.05,
+          scalePct: prev?.scalePct ?? 0.24,
+        }));
+      }
+    } catch (err) {
+      Alert.alert('ជ្រើសរូប Logo បរាជ័យ', err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleUpdateLogoOverlay = (patch: Partial<VideoOverlaySpec>) => {
+    setLogoOverlay((prev) => ({
+      imagePath: prev?.imagePath,
+      sponsorText: prev?.sponsorText ?? '',
+      xPct: prev?.xPct ?? 0.05,
+      yPct: prev?.yPct ?? 0.05,
+      scalePct: prev?.scalePct ?? 0.24,
+      ...patch,
+    }));
+  };
+
+  const handleClearLogo = () => {
+    setLogoOverlay(null);
+  };
+
   return {
     videos,
     selectedVideo,
@@ -948,6 +1042,16 @@ export function useDubbingWorkflow() {
     showSubtitles,
     setShowSubtitles,
     blurRegions,
+    blurStrength,
+    setBlurStrength,
+    flipHorizontal,
+    setFlipHorizontal,
+    videoFilter,
+    setVideoFilter,
+    logoOverlay,
+    handlePickLogoImage,
+    handleUpdateLogoOverlay,
+    handleClearLogo,
     handleAddBlur,
     handleUpdateBlur,
     handleRemoveBlur,

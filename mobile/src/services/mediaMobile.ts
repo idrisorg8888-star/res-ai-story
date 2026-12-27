@@ -10,6 +10,8 @@ import {
   type MixCueAudioSpec,
   type SpeechActivityWindow,
   type SrtCue,
+  type VideoFilterPreset,
+  type VideoOverlaySpec,
   buildBundleManifest,
   buildCueToWavArgs,
   buildMasterDubMuxArgs,
@@ -536,6 +538,10 @@ export async function runOnDeviceDubbing(params: {
   enableLipSync?: boolean;
   preserveAudio?: boolean;
   blurRegions?: BlurRegionSpec[];
+  blurStrength?: number;
+  flipHorizontal?: boolean;
+  videoFilter?: VideoFilterPreset;
+  logoOverlay?: VideoOverlaySpec | null;
   onProgress: (percent: number, stage: string) => void;
 }): Promise<{ outputUri: string; cueCount: number; skippedCount: number }> {
   const ffmpeg = requireFfmpeg();
@@ -759,6 +765,17 @@ export async function runOnDeviceDubbing(params: {
       hasOriginalAudio: meta.hasAudio,
       lipSyncPlans: enableLipSync ? lipSyncPlans : undefined,
       blurRegions: params.blurRegions,
+      blurStrength: params.blurStrength,
+      flipHorizontal: params.flipHorizontal,
+      videoFilter: params.videoFilter,
+      logoOverlay: params.logoOverlay
+        ? {
+            ...params.logoOverlay,
+            imagePath: params.logoOverlay.imagePath
+              ? ffmpeg.normalizePath(params.logoOverlay.imagePath)
+              : undefined,
+          }
+        : undefined,
       videoWidth: meta.width,
       videoHeight: meta.height,
     });

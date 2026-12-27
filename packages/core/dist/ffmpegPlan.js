@@ -43,6 +43,11 @@ function buildMasterDubMuxArgs(params) {
     for (const cue of params.cues) {
         args.push('-i', cue.wavPath);
     }
+    const hasLogoImage = Boolean(params.logoOverlay?.imagePath);
+    const logoInputIdx = 1 + params.cues.length;
+    if (hasLogoImage && params.logoOverlay?.imagePath) {
+        args.push('-i', params.logoOverlay.imagePath);
+    }
     const filterParts = [];
     const delayedLabels = [];
     params.cues.forEach((cue, idx) => {
@@ -84,12 +89,35 @@ function buildMasterDubMuxArgs(params) {
         filterParts.push(`[voice]apad=whole_dur=${Math.max(1, params.totalDurationSec).toFixed(3)},alimiter=limit=${syncPipeline_1.AUDIO_PRESERVATION_DEFAULTS.limiterCeiling}:attack=5:release=50[aout]`);
     }
     const blurs = (params.blurRegions || []).filter((b) => b.wPct > 0.01 && b.hPct > 0.01);
+    const blurRadius = Math.max(2, Math.min(35, Math.round(params.blurStrength ?? 14)));
+    const flipH = Boolean(params.flipHorizontal);
+    const filterPreset = params.videoFilter ?? 'none';
     const vw = Math.max(64, params.videoWidth || 1080);
     const vh = Math.max(64, params.videoHeight || 1920);
+    const needsVideoFilter = blurs.length > 0 || flipH || filterPreset !== 'none' || hasLogoImage;
     let videoMap = '0:v:0';
     let videoCodecArgs = ['-c:v', 'copy'];
-    if (blurs.length > 0) {
+    if (needsVideoFilter) {
         let prevLabel = '0:v';
+        let stepIdx = 0;
+        const baseChain = [];
+        if (flipH)
+            baseChain.push('hflip');
+        if (filterPreset === 'vivid')
+            baseChain.push('eq=contrast=1.12:saturation=1.28:brightness=0.02');
+        else if (filterPreset === 'warm')
+            baseChain.push('eq=saturation=1.12,colorbalance=rs=0.08:gs=0.02:bs=-0.08');
+        else if (filterPreset === 'cool')
+            baseChain.push('eq=saturation=1.08,colorbalance=rs=-0.08:gs=0.0:bs=0.10');
+        else if (filterPreset === 'bw')
+            baseChain.push('hue=s=0,eq=contrast=1.1');
+        else if (filterPreset === 'cinema')
+            baseChain.push('eq=contrast=1.16:saturation=0.92:brightness=-0.03');
+        if (baseChain.length > 0) {
+            const nextLbl = `vf${stepIdx++}`;
+            filterParts.push(`[${prevLabel}]${baseChain.join(',')}[${nextLbl}]`);
+            prevLabel = nextLbl;
+        }
         blurs.forEach((b, idx) => {
             const bx = Math.max(0, Math.min(vw - 8, Math.round(b.xPct * vw)));
             const by = Math.max(0, Math.min(vh - 8, Math.round(b.yPct * vh)));
@@ -98,12 +126,24 @@ function buildMasterDubMuxArgs(params) {
             const baseLbl = `vbase${idx}`;
             const srcLbl = `vsrc${idx}`;
             const blurLbl = `vblur${idx}`;
-            const outLbl = idx === blurs.length - 1 ? 'vout' : `vmix${idx}`;
+            const outLbl = `vmix${stepIdx++}`;
             filterParts.push(`[${prevLabel}]split=2[${baseLbl}][${srcLbl}]`);
-            filterParts.push(`[${srcLbl}]crop=${bw}:${bh}:${bx}:${by},boxblur=14:2[${blurLbl}]`);
+            filterParts.push(`[${srcLbl}]crop=${bw}:${bh}:${bx}:${by},boxblur=${blurRadius}:2[${blurLbl}]`);
             filterParts.push(`[${baseLbl}][${blurLbl}]overlay=${bx}:${by}[${outLbl}]`);
             prevLabel = outLbl;
         });
+        if (hasLogoImage && params.logoOverlay) {
+            const scalePct = Math.max(0.08, Math.min(0.6, params.logoOverlay.scalePct ?? 0.22));
+            const logoW = Math.max(32, Math.round(vw * scalePct));
+            const lx = Math.max(0, Math.min(vw - logoW, Math.round(params.logoOverlay.xPct * vw)));
+            const ly = Math.max(0, Math.min(vh - 32, Math.round(params.logoOverlay.yPct * vh)));
+            filterParts.push(`[${logoInputIdx}:v]scale=${logoW}:-1[logo_s]`);
+            filterParts.push(`[${prevLabel}][logo_s]overlay=${lx}:${ly}[vout]`);
+            prevLabel = 'vout';
+        }
+        else if (prevLabel !== 'vout') {
+            filterParts.push(`[${prevLabel}]null[vout]`);
+        }
         videoMap = '[vout]';
         videoCodecArgs = params.videoCodecArgs ?? ['-c:v', 'mpeg4', '-q:v', '2'];
     }
