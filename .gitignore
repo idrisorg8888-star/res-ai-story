@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Caches & Expo
+.expo/
+.cache/
+cache/
+
+# Build & native outputs (keep packages/core/dist!)
+/dist/
+/build/
+/android/
+/ios/
+/release/
+!packages/core/dist/
+
+# Python environments & caches
+__pycache__/
+**/__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Large media, temp, exports & desktop runtime folders
+temp/
+exports/
+output/
+runtime/
+models/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.m4a
+*.ipa
+*.apk
+*.aab

@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "OES AI Story Pro iOS",
+    "slug": "resaistory-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.resaistory.mobile",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDisplayName": "OES AI Story Pro iOS",
+        "NSPhotoLibraryUsageDescription": "OES AI Story Pro iOS needs access to your Photo Library to import videos for Khmer dubbing.",
+        "NSPhotoLibraryAddUsageDescription": "OES AI Story Pro iOS needs permission to save dubbed videos to your Photo Library.",
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.resaistory.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1020",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-video",
+      "expo-sharing",
+      "munim-ffmpeg",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow OES AI Story Pro iOS to import videos from your Photo Library.",
+          "savePhotosPermission": "Allow OES AI Story Pro iOS to save dubbed videos to your Photo Library."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow OES AI Story Pro iOS to pick videos from your Photo Library."
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fc3bc670-85d2-480f-9ba6-c6d7ff85c13e"
+      }
+    }
+  }
+}

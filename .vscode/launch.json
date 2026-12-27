@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Restools Pro",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/electron/dist/electron.exe",
+      "args": ["."],
+      "env": {
+        "ELECTRON_RUN_AS_NODE": null
+      },
+      "outputCapture": "std"
+    }
+  ]
+}

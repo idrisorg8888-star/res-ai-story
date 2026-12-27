@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "RES Ai Story",
+    "slug": "resaistory",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "icon": "./mobile/assets/app-logo.png",
+    "splash": {
+      "image": "./mobile/assets/app-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "newArchEnabled": true,
+    "entryPoint": "./App.js",
+    "extra": {
+      "eas": {
+        "projectId": "5440b27c-dac7-4f95-ab4d-5c4ee187387a"
+      }
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.resaistoryiossteam.resaistory",
+      "buildNumber": "1",
+      "infoPlist": {
+        "CFBundleDisplayName": "RES Ai Story",
+        "NSPhotoLibraryUsageDescription": "OES AI Story Pro iOS needs access to your Photo Library to import videos for Khmer dubbing.",
+        "NSPhotoLibraryAddUsageDescription": "OES AI Story Pro iOS needs permission to save dubbed videos to your Photo Library.",
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.resaistoryiossteam.resaistory",
+      "adaptiveIcon": {
+        "foregroundImage": "./mobile/assets/app-icon-adaptive.png",
+        "backgroundColor": "#000000"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-video",
+      "expo-sharing",
+      "munim-ffmpeg",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow OES AI Story Pro iOS to import videos from your Photo Library.",
+          "savePhotosPermission": "Allow OES AI Story Pro iOS to save dubbed videos to your Photo Library."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow OES AI Story Pro iOS to pick videos from your Photo Library."
+        }
+      ]
+    ]
+  }
+}

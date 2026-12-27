@@ -1,0 +1,41 @@
+{
+  "name": "resaistory",
+  "version": "1.0.0",
+  "description": "Resaistory — Electron JS Desktop & Expo Mobile Khmer Video Dubbing Tool",
+  "main": "./App.js",
+  "scripts": {
+    "start": "node -e \"delete process.env.ELECTRON_RUN_AS_NODE; require('child_process').spawn(require('electron'), ['main.js'], { stdio: 'inherit' }).on('exit', c => process.exit(c ?? 0))\"",
+    "expo:start": "expo start"
+  },
+  "dependencies": {
+    "@resaistory/core": "file:./packages/core",
+    "expo": "~58.1.5",
+    "expo-clipboard": "~58.0.4",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-image-picker": "~58.0.10",
+    "expo-media-library": "~58.0.15",
+    "expo-sharing": "~58.0.25",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-video": "~58.0.14",
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0",
+    "lucide-react-native": "^1.96.0",
+    "munim-ffmpeg": "^0.11.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-svg": "15.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "electron": "^35.7.5",
+    "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "electron@35.7.5": true,
+    "ffmpeg-static@5.3.0": true,
+    "munim-ffmpeg@0.11.0": true
+  }
+}

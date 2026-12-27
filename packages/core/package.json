@@ -1,0 +1,13 @@
+{
+  "name": "@resaistory/core",
+  "version": "1.0.0",
+  "description": "Platform-agnostic business logic for Resaistory (SRT, Prompts, Edge-TTS protocol, Timing, FFmpeg plans)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "test": "node test/core.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}
