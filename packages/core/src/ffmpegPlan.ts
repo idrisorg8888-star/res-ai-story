@@ -211,8 +211,8 @@ export function buildMasterDubMuxArgs(params: {
       const logoW = Math.max(32, Math.round(vw * scalePct));
       const lx = Math.max(0, Math.min(vw - logoW, Math.round(params.logoOverlay.xPct * vw)));
       const ly = Math.max(0, Math.min(vh - 32, Math.round(params.logoOverlay.yPct * vh)));
-      filterParts.push(`[${logoInputIdx}:v]scale=${logoW}:-1[logo_s]`);
-      filterParts.push(`[${prevLabel}][logo_s]overlay=${lx}:${ly}[vout]`);
+      filterParts.push(`[${logoInputIdx}:v]scale=${logoW}:-1,format=rgba[logo_s]`);
+      filterParts.push(`[${prevLabel}][logo_s]overlay=${lx}:${ly}:eof_action=pass[vout]`);
       prevLabel = 'vout';
     } else if (prevLabel !== 'vout') {
       filterParts.push(`[${prevLabel}]null[vout]`);

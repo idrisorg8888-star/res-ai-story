@@ -754,6 +754,20 @@ export async function runOnDeviceDubbing(params: {
     const outFile = new File(outDir, outName);
     const outPlain = ffmpeg.normalizePath(outFile.uri);
 
+    const normalizedLogoOverlay = params.logoOverlay
+      ? {
+          ...params.logoOverlay,
+          imagePath: params.logoOverlay.imagePath
+            ? ffmpeg.normalizePath(params.logoOverlay.imagePath)
+            : undefined,
+        }
+      : undefined;
+
+    const hwVideoCodecArgs =
+      Platform.OS === 'ios'
+        ? ['-c:v', 'h264_videotoolbox', '-b:v', '10M', '-pix_fmt', 'yuv420p']
+        : ['-c:v', 'h264_mediacodec', '-b:v', '10M', '-pix_fmt', 'yuv420p'];
+
     const muxArgs = buildMasterDubMuxArgs({
       videoPath: plainVideoPath,
       cues: muxCues,
@@ -768,16 +782,10 @@ export async function runOnDeviceDubbing(params: {
       blurStrength: params.blurStrength,
       flipHorizontal: params.flipHorizontal,
       videoFilter: params.videoFilter,
-      logoOverlay: params.logoOverlay
-        ? {
-            ...params.logoOverlay,
-            imagePath: params.logoOverlay.imagePath
-              ? ffmpeg.normalizePath(params.logoOverlay.imagePath)
-              : undefined,
-          }
-        : undefined,
+      logoOverlay: normalizedLogoOverlay,
       videoWidth: meta.width,
       videoHeight: meta.height,
+      videoCodecArgs: hwVideoCodecArgs,
     });
 
     const ffmpegLogs: string[] = [];
@@ -796,6 +804,35 @@ export async function runOnDeviceDubbing(params: {
         }
       })
     );
+
+    // Retry with software mpeg4 if hardware h264 encoder failed (preserving all Logo/Blur/Flip/Filter edits)
+    if (muxResult.returnCode !== 0 || !outFile.exists) {
+      const swArgs = buildMasterDubMuxArgs({
+        videoPath: plainVideoPath,
+        cues: muxCues,
+        outVideoPath: outPlain,
+        totalDurationSec: meta.durationSec,
+        keepOriginalBgm: params.keepBgm,
+        removeOriginalVocals: params.removeVocals !== false,
+        bgmVolume: params.bgmVolume,
+        hasOriginalAudio: meta.hasAudio,
+        lipSyncPlans: enableLipSync ? lipSyncPlans : undefined,
+        blurRegions: params.blurRegions,
+        blurStrength: params.blurStrength,
+        flipHorizontal: params.flipHorizontal,
+        videoFilter: params.videoFilter,
+        logoOverlay: normalizedLogoOverlay,
+        videoWidth: meta.width,
+        videoHeight: meta.height,
+        videoCodecArgs: ['-c:v', 'mpeg4', '-q:v', '2'],
+      });
+      muxResult = await ffmpeg.execute(swArgs, (log) => {
+        if (log) {
+          ffmpegLogs.push(log.trim());
+          if (ffmpegLogs.length > 30) ffmpegLogs.shift();
+        }
+      });
+    }
 
     // Fallback safe mux if any optional filter (e.g. alimiter/aresample) is unsupported on device
     if (muxResult.returnCode !== 0 || !outFile.exists) {

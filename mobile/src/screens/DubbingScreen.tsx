@@ -25,6 +25,7 @@ export default function DubbingScreen() {
   const [showEditVideo, setShowEditVideo] = useState(false);
   const [isDraggingBlur, setIsDraggingBlur] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isPlayerMuted, setIsPlayerMuted] = useState(false);
   const lastAutoCueRef = useRef<number | null>(null);
 
   const player = useVideoPlayer(wf.activePreviewUri ?? '', (p) => {
@@ -61,7 +62,10 @@ export default function DubbingScreen() {
 
   useEffect(() => {
     try {
-      if (liveKhmerVoiceSync) {
+      if (isPlayerMuted) {
+        player.muted = true;
+        player.volume = 0;
+      } else if (liveKhmerVoiceSync) {
         player.muted = !wf.keepBgm;
         player.volume = wf.keepBgm ? Math.max(0, Math.min(1, wf.bgmVolume)) : 0;
       } else {
@@ -69,7 +73,7 @@ export default function DubbingScreen() {
         player.volume = 1;
       }
     } catch {}
-  }, [player, liveKhmerVoiceSync, wf.keepBgm, wf.bgmVolume]);
+  }, [player, isPlayerMuted, liveKhmerVoiceSync, wf.keepBgm, wf.bgmVolume]);
 
   useEffect(() => {
     if (!liveKhmerVoiceSync || !isVideoPlaying) {
@@ -201,6 +205,28 @@ export default function DubbingScreen() {
               flipHorizontal={wf.flipHorizontal}
               videoFilter={wf.videoFilter}
               logoOverlay={wf.logoOverlay}
+              isPlaying={isVideoPlaying}
+              currentTimeMs={wf.currentPlaybackMs}
+              durationMs={Math.round((wf.selectedVideo?.durationSec ?? 0) * 1000)}
+              isMuted={isPlayerMuted}
+              onTogglePlay={() => {
+                try {
+                  if (isVideoPlaying) {
+                    player.pause();
+                  } else {
+                    player.play();
+                  }
+                } catch {}
+              }}
+              onSeekToMs={(ms) => {
+                try {
+                  player.currentTime = Math.max(0, ms / 1000);
+                } catch {}
+              }}
+              onToggleMute={() => setIsPlayerMuted((prev) => !prev)}
+              onChangeBlurStrength={wf.setBlurStrength}
+              onUpdateLogoOverlay={wf.handleUpdateLogoOverlay}
+              onClearLogoOverlay={wf.handleClearLogo}
               onUpdateBlurRegion={wf.handleUpdateBlur}
               onRemoveBlurRegion={wf.handleRemoveBlur}
               onBlurDragActiveChange={setIsDraggingBlur}
@@ -215,6 +241,7 @@ export default function DubbingScreen() {
                 <VideoView
                   style={localStyles.videoPlayer}
                   player={player}
+                  nativeControls={false}
                   contentFit="contain"
                   fullscreenOptions={{ enable: true }}
                   allowsPictureInPicture
