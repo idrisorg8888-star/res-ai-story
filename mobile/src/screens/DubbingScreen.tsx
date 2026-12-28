@@ -205,6 +205,11 @@ export default function DubbingScreen() {
               flipHorizontal={wf.flipHorizontal}
               videoFilter={wf.videoFilter}
               logoOverlay={wf.logoOverlay}
+              videoAspectRatio={
+                wf.selectedVideo && wf.selectedVideo.width > 0 && wf.selectedVideo.height > 0
+                  ? wf.selectedVideo.width / wf.selectedVideo.height
+                  : 9 / 16
+              }
               isPlaying={isVideoPlaying}
               currentTimeMs={wf.currentPlaybackMs}
               durationMs={Math.round((wf.selectedVideo?.durationSec ?? 0) * 1000)}
@@ -241,6 +246,7 @@ export default function DubbingScreen() {
                 <VideoView
                   style={localStyles.videoPlayer}
                   player={player}
+                  surfaceType="textureView"
                   nativeControls={false}
                   contentFit="contain"
                   fullscreenOptions={{ enable: true }}

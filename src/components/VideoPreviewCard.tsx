@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
 import {
   Download,
   Film,
@@ -50,6 +51,7 @@ interface VideoPreviewCardProps {
   flipHorizontal?: boolean;
   videoFilter?: VideoFilterPreset;
   logoOverlay?: VideoOverlaySpec | null;
+  videoAspectRatio?: number;
   isPlaying?: boolean;
   currentTimeMs?: number;
   durationMs?: number;
@@ -244,8 +246,6 @@ function DraggableBlurBox({
     })
   ).current;
 
-  const boxAlpha = Math.min(0.72, 0.24 + (blurStrength / 35) * 0.45).toFixed(2);
-
   return (
     <View
       {...moveResponder.panHandlers}
@@ -256,11 +256,17 @@ function DraggableBlurBox({
           top: `${region.yPct * 100}%`,
           width: `${region.wPct * 100}%`,
           height: `${region.hPct * 100}%`,
-          backgroundColor: `rgba(226, 232, 240, ${boxAlpha})`,
         },
       ]}
     >
-      <View style={localStyles.blurInnerMist} pointerEvents="none" />
+      <View style={localStyles.blurClipWrap} pointerEvents="none">
+        <BlurView
+          intensity={Math.max(15, Math.min(100, blurStrength * 3))}
+          tint="light"
+          experimentalBlurMethod="dimezisBlurView"
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
       <View style={localStyles.blurControlRow}>
         {onChangeStrength && (
           <TouchableOpacity
@@ -313,6 +319,7 @@ export function VideoPreviewCard({
   flipHorizontal = false,
   videoFilter = 'none',
   logoOverlay = null,
+  videoAspectRatio = 9 / 16,
   isPlaying = false,
   currentTimeMs = 0,
   durationMs = 0,
@@ -414,6 +421,9 @@ export function VideoPreviewCard({
             onLayout={handlePlayerLayout}
             style={[
               localStyles.playerWrap,
+              {
+                aspectRatio: Math.max(0.42, Math.min(2.2, videoAspectRatio || 9 / 16)),
+              },
               isRgbActive && { borderWidth: 1.5, borderColor: rgbColorAnim },
             ]}
           >
@@ -652,7 +662,6 @@ const localStyles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: 'center',
     aspectRatio: 9 / 16,
-    minHeight: 450,
     marginVertical: 0,
     borderRadius: 12,
     backgroundColor: '#020617',
@@ -758,19 +767,18 @@ const localStyles = StyleSheet.create({
   blurBox: {
     position: 'absolute',
     zIndex: 20,
-    backgroundColor: 'rgba(226, 232, 240, 0.34)',
-    borderColor: 'rgba(255, 255, 255, 0.7)',
-    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.65)',
+    borderWidth: 1.2,
     borderStyle: 'dashed',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'visible',
   },
-  blurInnerMist: {
+  blurClipWrap: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderRadius: 8,
+    borderRadius: 9,
+    overflow: 'hidden',
   },
   blurControlRow: {
     flexDirection: 'row',

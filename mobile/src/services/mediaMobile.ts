@@ -547,13 +547,19 @@ export async function runOnDeviceDubbing(params: {
   const ffmpeg = requireFfmpeg();
   const enableLipSync = params.enableLipSync !== false;
   const preserveAudio = params.preserveAudio !== false;
-  const parsedCues = parseSrt(params.srtText);
+  const parsedCues = parseSrt(params.srtText || '');
   const resolvedList: ResolvedCueSpec[] =
     params.resolvedCues && params.resolvedCues.length > 0
       ? params.resolvedCues
       : parsedCues.map((cue) => ({ cue, voice: cue.voice, rateOffsetPct: 0 }));
 
-  if (resolvedList.length === 0) {
+  const hasVideoEdits =
+    (params.blurRegions && params.blurRegions.length > 0) ||
+    Boolean(params.flipHorizontal) ||
+    Boolean(params.videoFilter && params.videoFilter !== 'none') ||
+    Boolean(params.logoOverlay?.imagePath);
+
+  if (resolvedList.length === 0 && !hasVideoEdits) {
     throw new Error('INVALID_SRT');
   }
 
@@ -568,7 +574,7 @@ export async function runOnDeviceDubbing(params: {
     const plainVideoPath = ffmpeg.normalizePath(params.videoUri);
 
     const speechWindows =
-      enableLipSync && meta.hasAudio
+      enableLipSync && meta.hasAudio && resolvedList.length > 0
         ? await detectLocalSpeechActivityWindows(ffmpeg, plainVideoPath, meta.durationSec)
         : [];
 
@@ -682,7 +688,7 @@ export async function runOnDeviceDubbing(params: {
       });
     }
 
-    if (mixSpecs.length === 0) {
+    if (mixSpecs.length === 0 && !hasVideoEdits) {
       throw new Error('មិនអាចបង្កើតសំឡេងសម្រាប់ឃ្លាណាមួយបានទេ');
     }
 

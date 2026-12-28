@@ -773,8 +773,13 @@ export function useDubbingWorkflow() {
       Alert.alert('គ្មានវីដេអូ', 'សូមជ្រើសរើសវីដេអូជាមុនសិន។');
       return;
     }
-    if (resolvedCues.length === 0) {
-      Alert.alert('មិនមាន SRT ត្រឹមត្រូវ', 'សូម Paste អត្ថបទ SRT ជាមុនសិន។');
+    const hasVideoEdits =
+      blurRegions.length > 0 ||
+      flipHorizontal ||
+      videoFilter !== 'none' ||
+      Boolean(logoOverlay?.imagePath);
+    if (resolvedCues.length === 0 && !hasVideoEdits) {
+      Alert.alert('គ្មានទិន្នន័យ Export', 'សូម Paste អត្ថបទ SRT ឬដាក់ Blur / Logo / Flip ជាមុនសិន។');
       return;
     }
 

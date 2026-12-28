@@ -34,6 +34,7 @@
     },
     "android": {
       "package": "com.resaistoryiossteam.resaistory",
+      "versionCode": 2,
       "icon": "./mobile/assets/app-logo.png",
       "adaptiveIcon": {
         "foregroundImage": "./mobile/assets/app-icon-adaptive.png",

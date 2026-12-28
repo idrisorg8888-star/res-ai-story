@@ -46,7 +46,7 @@ function buildMasterDubMuxArgs(params) {
     const hasLogoImage = Boolean(params.logoOverlay?.imagePath);
     const logoInputIdx = 1 + params.cues.length;
     if (hasLogoImage && params.logoOverlay?.imagePath) {
-        args.push('-i', params.logoOverlay.imagePath);
+        args.push('-loop', '1', '-i', params.logoOverlay.imagePath);
     }
     const filterParts = [];
     const delayedLabels = [];
@@ -57,7 +57,14 @@ function buildMasterDubMuxArgs(params) {
         filterParts.push(`[${inputIdx}:a]adelay=${delayMs}|${delayMs},aresample=${sr}:async=1:first_pts=0[${label}]`);
         delayedLabels.push(`[${label}]`);
     });
-    if (delayedLabels.length === 0) {
+    const blurs = (params.blurRegions || []).filter((b) => b.wPct > 0.01 && b.hPct > 0.01);
+    const blurRadius = Math.max(2, Math.min(35, Math.round(params.blurStrength ?? 14)));
+    const flipH = Boolean(params.flipHorizontal);
+    const filterPreset = params.videoFilter ?? 'none';
+    const vw = Math.max(64, params.videoWidth || 1080);
+    const vh = Math.max(64, params.videoHeight || 1920);
+    const needsVideoFilter = blurs.length > 0 || flipH || filterPreset !== 'none' || hasLogoImage;
+    if (delayedLabels.length === 0 && !needsVideoFilter) {
         return [
             '-y',
             '-i', params.videoPath,
@@ -68,33 +75,37 @@ function buildMasterDubMuxArgs(params) {
             params.outVideoPath,
         ];
     }
-    if (delayedLabels.length === 1) {
-        filterParts.push(`${delayedLabels[0]}anull[voice]`);
-    }
-    else {
-        filterParts.push(`${delayedLabels.join('')}amix=inputs=${delayedLabels.length}:duration=longest:dropout_transition=0:normalize=0[voice]`);
-    }
-    const vol = Math.max(0, Math.min(1.0, params.bgmVolume));
-    if (params.keepOriginalBgm && params.hasOriginalAudio && vol > 0.01) {
-        const removeVocals = params.removeOriginalVocals !== false;
-        if (removeVocals) {
-            filterParts.push(`[0:a]aformat=channel_layouts=stereo,pan=stereo|c0=c0-c1|c1=c1-c0,highpass=f=110,aresample=${sr}:async=1:first_pts=0,volume=${vol.toFixed(2)}[bgm]`);
+    if (delayedLabels.length === 0) {
+        if (params.hasOriginalAudio) {
+            const vol = Math.max(0, Math.min(1.0, params.bgmVolume));
+            filterParts.push(`[0:a]aresample=${sr}:async=1:first_pts=0,volume=${(params.keepOriginalBgm ? vol : 0).toFixed(2)}[aout]`);
         }
         else {
-            filterParts.push(`[0:a]aformat=channel_layouts=stereo,aresample=${sr}:async=1:first_pts=0,volume=${vol.toFixed(2)}[bgm]`);
+            filterParts.push(`anullsrc=r=${sr}:cl=stereo,atrim=0:${Math.max(1, params.totalDurationSec).toFixed(3)}[aout]`);
         }
-        filterParts.push(`[bgm][voice]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=${syncPipeline_1.AUDIO_PRESERVATION_DEFAULTS.limiterCeiling}:attack=5:release=50[aout]`);
     }
     else {
-        filterParts.push(`[voice]apad=whole_dur=${Math.max(1, params.totalDurationSec).toFixed(3)},alimiter=limit=${syncPipeline_1.AUDIO_PRESERVATION_DEFAULTS.limiterCeiling}:attack=5:release=50[aout]`);
+        if (delayedLabels.length === 1) {
+            filterParts.push(`${delayedLabels[0]}anull[voice]`);
+        }
+        else {
+            filterParts.push(`${delayedLabels.join('')}amix=inputs=${delayedLabels.length}:duration=longest:dropout_transition=0:normalize=0[voice]`);
+        }
+        const vol = Math.max(0, Math.min(1.0, params.bgmVolume));
+        if (params.keepOriginalBgm && params.hasOriginalAudio && vol > 0.01) {
+            const removeVocals = params.removeOriginalVocals !== false;
+            if (removeVocals) {
+                filterParts.push(`[0:a]aformat=channel_layouts=stereo,pan=stereo|c0=c0-c1|c1=c1-c0,highpass=f=110,aresample=${sr}:async=1:first_pts=0,volume=${vol.toFixed(2)}[bgm]`);
+            }
+            else {
+                filterParts.push(`[0:a]aformat=channel_layouts=stereo,aresample=${sr}:async=1:first_pts=0,volume=${vol.toFixed(2)}[bgm]`);
+            }
+            filterParts.push(`[bgm][voice]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=${syncPipeline_1.AUDIO_PRESERVATION_DEFAULTS.limiterCeiling}:attack=5:release=50[aout]`);
+        }
+        else {
+            filterParts.push(`[voice]apad=whole_dur=${Math.max(1, params.totalDurationSec).toFixed(3)},alimiter=limit=${syncPipeline_1.AUDIO_PRESERVATION_DEFAULTS.limiterCeiling}:attack=5:release=50[aout]`);
+        }
     }
-    const blurs = (params.blurRegions || []).filter((b) => b.wPct > 0.01 && b.hPct > 0.01);
-    const blurRadius = Math.max(2, Math.min(35, Math.round(params.blurStrength ?? 14)));
-    const flipH = Boolean(params.flipHorizontal);
-    const filterPreset = params.videoFilter ?? 'none';
-    const vw = Math.max(64, params.videoWidth || 1080);
-    const vh = Math.max(64, params.videoHeight || 1920);
-    const needsVideoFilter = blurs.length > 0 || flipH || filterPreset !== 'none' || hasLogoImage;
     let videoMap = '0:v:0';
     let videoCodecArgs = ['-c:v', 'copy'];
     if (needsVideoFilter) {
@@ -138,7 +149,7 @@ function buildMasterDubMuxArgs(params) {
             const lx = Math.max(0, Math.min(vw - logoW, Math.round(params.logoOverlay.xPct * vw)));
             const ly = Math.max(0, Math.min(vh - 32, Math.round(params.logoOverlay.yPct * vh)));
             filterParts.push(`[${logoInputIdx}:v]scale=${logoW}:-1,format=rgba[logo_s]`);
-            filterParts.push(`[${prevLabel}][logo_s]overlay=${lx}:${ly}:eof_action=pass[vout]`);
+            filterParts.push(`[${prevLabel}][logo_s]overlay=${lx}:${ly}:eof_action=repeat:shortest=1[vout]`);
             prevLabel = 'vout';
         }
         else if (prevLabel !== 'vout') {
